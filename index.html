@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campeonato de Pádel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎾</text></svg>">
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #fff; --ink: #18221c; --muted: #66736b; --line: #e2e7e3;
+    --brand: #0f7a4a; --brand-soft: #e3f3ea; --gold: #c99a14; --gold-soft: #fbf3d9; --danger: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: linear-gradient(135deg, #0f7a4a, #0b5a37); color: #fff; padding: 28px 16px 56px; text-align: center; }
+  header h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 2.2rem); }
+  header p { margin: 6px 0 0; opacity: .85; font-size: .9rem; }
+  main { max-width: 760px; margin: -36px auto 0; padding: 0 12px 100px; }
+  .card { background: var(--card); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  .banner { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: .9rem; }
+  .banner.warn { background: #fff4e0; border: 1px solid #f1d29a; }
+  .banner.champ { background: var(--gold-soft); border: 1px solid #ecd58a; text-align: center; font-size: 1.1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 9px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; }
+  td.name, th.name { text-align: left; }
+  td.pts { font-weight: 700; color: var(--brand); font-size: 1rem; }
+  tr.first td { background: var(--brand-soft); }
+  .pos { display: inline-block; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: var(--line); font-weight: 700; font-size: .8rem; }
+  tr.first .pos { background: var(--gold); color: #fff; }
+  .hide-sm { }
+  @media (max-width: 520px) { .hide-sm { display: none; } th, td { padding: 8px 3px; } }
+  .round { margin-bottom: 14px; }
+  .round h3 { font-size: .8rem; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; letter-spacing: .04em; }
+  .match { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }
+  .row .pn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.win .pn { font-weight: 700; }
+  .row.win .pn::after { content: " ✓"; color: var(--brand); }
+  .sets { display: flex; gap: 6px; }
+  .set { width: 28px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .set.w { color: var(--ink); font-weight: 700; }
+  .status { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+  input[type=number] { width: 44px; padding: 6px 2px; text-align: center; border: 1px solid #c9d2cc; border-radius: 6px; font-size: 1rem; }
+  input[type=text], input[type=password] { width: 100%; padding: 9px 10px; border: 1px solid #c9d2cc; border-radius: 8px; font-size: 1rem; }
+  label { display: block; font-size: .82rem; color: var(--muted); margin: 10px 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; background: var(--brand); color: #fff; font-weight: 600; }
+  button.ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+  button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  button:disabled { opacity: .5; cursor: default; }
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 10px; justify-content: center; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,.06); }
+  .savebar span { font-size: .85rem; color: var(--muted); }
+  footer { text-align: center; padding: 10px; }
+  .legend { font-size: .78rem; color: var(--muted); margin-top: 10px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal .card { width: 100%; max-width: 360px; }
+  .err { color: var(--danger); font-size: .85rem; min-height: 1.2em; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">🎾 Campeonato de Pádel</h1>
+  <p id="updated">Cargando…</p>
+</header>
+
+<main>
+  <div id="banner"></div>
+
+  <section class="card">
+    <h2>🏆 Tabla de posiciones</h2>
+    <table>
+      <thead><tr>
+        <th>#</th><th class="name">Pareja</th><th title="Partidos jugados">PJ</th><th title="Ganados">PG</th><th title="Perdidos">PP</th>
+        <th class="hide-sm" title="Diferencia de sets">Sets</th><th class="hide-sm" title="Diferencia de games">Games</th><th>Pts</th>
+      </tr></thead>
+      <tbody id="standings"></tbody>
+    </table>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card">
+    <h2>📅 Partidos</h2>
+    <div id="matches"></div>
+  </section>
+
+  <section class="card hidden" id="settings">
+    <h2>⚙️ Configuración (solo organizador)</h2>
+    <label for="t-title">Nombre del campeonato</label>
+    <input type="text" id="t-title">
+    <div id="pair-inputs"></div>
+    <div class="grid2">
+      <div><label for="pts-win">Puntos por partido ganado</label><input type="number" id="pts-win" min="0" style="width:100%"></div>
+      <div><label for="pts-loss">Puntos por partido perdido</label><input type="number" id="pts-loss" min="0" style="width:100%"></div>
+    </div>
+    <p style="margin-top:16px"><button class="danger" id="reset-btn">Borrar todos los resultados</button></p>
+  </section>
+
+  <footer>
+    <button class="ghost" id="admin-btn">🔒 Modo organizador</button>
+  </footer>
+</main>
+
+<div class="savebar hidden" id="savebar">
+  <span id="save-msg">Modo organizador activo</span>
+  <button id="save-btn">Guardar cambios</button>
+  <button class="ghost" id="exit-btn">Salir</button>
+</div>
+
+<div class="modal hidden" id="login">
+  <div class="card">
+    <h2>Modo organizador</h2>
+    <label for="pw">Clave</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <p class="err" id="pw-err"></p>
+    <div style="display:flex; gap:8px; justify-content:flex-end">
+      <button class="ghost" id="pw-cancel">Cancelar</button>
+      <button id="pw-ok">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/data';
+const LOCAL_KEY = 'padel-demo';
+let data = null;
+let admin = false;
+let password = sessionStorage.getItem('padel-pw');
+let demo = false;   // sin base de datos: guarda en este navegador
+let dirty = false;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- Datos ----------
+function defaultData() {
+  const pairs = [1, 2, 3, 4].map((n) => ({ id: 'p' + n, name: 'Pareja ' + n }));
+  return { title: 'Campeonato de Pádel', ptsWin: 3, ptsLoss: 0, pairs, matches: fixture(pairs, []) };
+}
+
+// Fixture todos contra todos (método del círculo), conservando resultados ya cargados.
+function fixture(pairs, old) {
+  const ids = pairs.map((p) => p.id);
+  if (ids.length % 2) ids.push(null);
+  const n = ids.length, out = [];
+  for (let r = 0; r < n - 1; r++) {
+    for (let i = 0; i < n / 2; i++) {
+      const a = ids[i], b = ids[n - 1 - i];
+      if (!a || !b) continue;
+      const prev = old.find((m) => (m.a === a && m.b === b) || (m.a === b && m.b === a));
+      let sets = [];
+      if (prev) sets = prev.a === a ? prev.sets : prev.sets.map(([x, y]) => [y, x]);
+      out.push({ id: a + '-' + b, round: r + 1, a, b, sets });
+    }
+    ids.splice(1, 0, ids.pop());
+  }
+  return out;
+}
+
+function result(m) {
+  const sets = (m.sets || []).filter((s) => s && s[0] !== '' && s[1] !== '' && s[0] != null && s[1] != null);
+  let sa = 0, sb = 0, ga = 0, gb = 0;
+  for (const [x, y] of sets) { ga += +x; gb += +y; if (+x > +y) sa++; else if (+y > +x) sb++; }
+  const done = sa >= 2 || sb >= 2;
+  return { sets, sa, sb, ga, gb, done, winner: done ? (sa > sb ? m.a : m.b) : null };
+}
+
+function standings() {
+  const t = {};
+  data.pairs.forEach((p) => (t[p.id] = { ...p, pj: 0, pg: 0, pp: 0, sf: 0, sc: 0, gf: 0, gc: 0, pts: 0 }));
+  for (const m of data.matches) {
+    const r = result(m);
+    if (!r.done || !t[m.a] || !t[m.b]) continue;
+    const A = t[m.a], B = t[m.b];
+    A.pj++; B.pj++;
+    A.sf += r.sa; A.sc += r.sb; B.sf += r.sb; B.sc += r.sa;
+    A.gf += r.ga; A.gc += r.gb; B.gf += r.gb; B.gc += r.ga;
+    const [W, L] = r.winner === m.a ? [A, B] : [B, A];
+    W.pg++; L.pp++; W.pts += +data.ptsWin; L.pts += +data.ptsLoss;
+  }
+  const h2h = (x, y) => {
+    const m = data.matches.find((m) => (m.a === x.id && m.b === y.id) || (m.a === y.id && m.b === x.id));
+    const r = m && result(m);
+    return r && r.done ? (r.winner === x.id ? -1 : 1) : 0;
+  };
+  return Object.values(t).sort((x, y) =>
+    y.pts - x.pts || (y.sf - y.sc) - (x.sf - x.sc) || (y.gf - y.gc) - (x.gf - x.gc) || h2h(x, y) || x.name.localeCompare(y.name));
+}
+
+// ---------- Pantalla ----------
+const name = (id) => esc((data.pairs.find((p) => p.id === id) || {}).name || '?');
+const sign = (n) => (n > 0 ? '+' + n : '' + n);
+
+function render(skipSettings) {
+  document.title = data.title;
+  $('title').textContent = '🎾 ' + data.title;
+  $('updated').textContent = demo
+    ? 'Modo prueba (datos solo en este navegador)'
+    : data.updatedAt ? 'Actualizado: ' + new Date(data.updatedAt).toLocaleString('es') : 'Aún sin resultados';
+
+  const table = standings();
+  const allDone = data.matches.length > 0 && data.matches.every((m) => result(m).done);
+  $('banner').innerHTML =
+    (demo ? `<div class="banner warn"><b>Modo prueba:</b> la base de datos todavía no está conectada, así que los cambios solo se guardan en este navegador.</div>` : '') +
+    (allDone ? `<div class="banner champ">🏆 <b>¡Campeones: ${esc(table[0].name)}!</b></div>` : '');
+
+  renderTableOnly();
+  $('legend').textContent = `Ganado = ${data.ptsWin} pts · Perdido = ${data.ptsLoss} pts. Desempate: diferencia de sets, diferencia de games, partido entre ellos.`;
+
+  const rounds = {};
+  data.matches.forEach((m) => (rounds[m.round] = rounds[m.round] || []).push(m));
+  $('matches').innerHTML = Object.keys(rounds).map((r) => `
+    <div class="round"><h3>Fecha ${r}</h3>${rounds[r].map(admin ? matchEdit : matchView).join('')}</div>`).join('');
+
+  $('settings').classList.toggle('hidden', !admin);
+  $('savebar').classList.toggle('hidden', !admin);
+  $('admin-btn').classList.toggle('hidden', admin);
+  if (admin && !skipSettings) renderSettings();
+  updateSaveMsg();
+}
+
+function matchView(m) {
+  const r = result(m);
+  const row = (id, side) => `
+    <div class="row ${r.winner === id ? 'win' : ''}">
+      <span class="pn">${name(id)}</span>
+      <span class="sets">${r.sets.map((s) => `<span class="set ${+s[side] > +s[1 - side] ? 'w' : ''}">${s[side]}</span>`).join('')}</span>
+    </div>`;
+  const status = r.done ? '' : r.sets.length ? '<div class="status">En juego / incompleto</div>' : '<div class="status">Pendiente</div>';
+  return `<div class="match">${row(m.a, 0)}${row(m.b, 1)}${status}</div>`;
+}
+
+function matchEdit(m) {
+  const val = (i, side) => (m.sets[i] && m.sets[i][side] != null ? m.sets[i][side] : '');
+  const inputs = (side) => [0, 1, 2].map((i) =>
+    `<input type="number" min="0" max="99" inputmode="numeric" data-m="${m.id}" data-i="${i}" data-s="${side}" value="${val(i, side)}" aria-label="Set ${i + 1}">`).join('');
+  const r = result(m);
+  return `<div class="match">
+    <div class="row ${r.winner === m.a ? 'win' : ''}"><span class="pn">${name(m.a)}</span><span class="sets">${inputs(0)}</span></div>
+    <div class="row ${r.winner === m.b ? 'win' : ''}"><span class="pn">${name(m.b)}</span><span class="sets">${inputs(1)}</span></div>
+    <div class="status">Games de cada set (Set 1 · Set 2 · Set 3). Deja el 3.º vacío si no se jugó.</div>
+  </div>`;
+}
+
+function renderSettings() {
+  $('t-title').value = data.title;
+  $('pts-win').value = data.ptsWin;
+  $('pts-loss').value = data.ptsLoss;
+  $('pair-inputs').innerHTML = data.pairs.map((p, i) => `
+    <label for="pair-${p.id}">Pareja ${i + 1} (ej.: "Juan / Pedro")</label>
+    <input type="text" id="pair-${p.id}" data-pair="${p.id}" value="${esc(p.name)}" maxlength="60">`).join('');
+}
+
+function updateSaveMsg() {
+  $('save-msg').textContent = dirty ? 'Hay cambios sin guardar' : 'Todo guardado ✓';
+  $('save-btn').disabled = !dirty;
+}
+
+function markDirty() { dirty = true; updateSaveMsg(); }
+
+// ---------- Eventos del organizador ----------
+$('matches').addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el.dataset.m) return;
+  const m = data.matches.find((x) => x.id === el.dataset.m);
+  const i = +el.dataset.i, s = +el.dataset.s;
+  while (m.sets.length <= i) m.sets.push(['', '']);
+  m.sets[i][s] = el.value === '' ? '' : Math.max(0, parseInt(el.value, 10) || 0);
+  while (m.sets.length && m.sets[m.sets.length - 1].every((v) => v === '' || v == null)) m.sets.pop();
+  markDirty();
+  // refrescar tabla y ganadores sin perder el foco del campo
+  const rows = el.closest('.match').querySelectorAll('.row');
+  const r = result(m);
+  rows[0].classList.toggle('win', r.winner === m.a);
+  rows[1].classList.toggle('win', r.winner === m.b);
+  renderTableOnly();
+});
+
+function renderTableOnly() {
+  const scroll = window.scrollY;
+  const table = standings();
+  $('standings').innerHTML = table.map((p, i) => `
+    <tr class="${i === 0 && p.pj > 0 ? 'first' : ''}">
+      <td><span class="pos">${i + 1}</span></td><td class="name">${esc(p.name)}</td>
+      <td>${p.pj}</td><td>${p.pg}</td><td>${p.pp}</td>
+      <td class="hide-sm">${sign(p.sf - p.sc)}</td><td class="hide-sm">${sign(p.gf - p.gc)}</td>
+      <td class="pts">${p.pts}</td>
+    </tr>`).join('');
+  window.scrollTo(0, scroll);
+}
+
+$('settings').addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 't-title') data.title = el.value;
+  else if (el.id === 'pts-win') data.ptsWin = Math.max(0, +el.value || 0);
+  else if (el.id === 'pts-loss') data.ptsLoss = Math.max(0, +el.value || 0);
+  else if (el.dataset.pair) data.pairs.find((p) => p.id === el.dataset.pair).name = el.value;
+  markDirty();
+});
+$('settings').addEventListener('change', () => render(true));
+
+$('reset-btn').onclick = () => {
+  if (!confirm('¿Seguro que quieres borrar TODOS los resultados? (No se borran los nombres)')) return;
+  data.matches.forEach((m) => (m.sets = []));
+  markDirty(); render();
+};
+
+$('save-btn').onclick = save;
+$('exit-btn').onclick = () => {
+  if (dirty && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return;
+  admin = false; dirty = false; sessionStorage.removeItem('padel-pw'); password = null; load();
+};
+
+$('admin-btn').onclick = () => { $('login').classList.remove('hidden'); $('pw-err').textContent = ''; $('pw').value = ''; $('pw').focus(); };
+$('pw-cancel').onclick = () => $('login').classList.add('hidden');
+$('pw').addEventListener('keydown', (e) => e.key === 'Enter' && $('pw-ok').click());
+$('pw-ok').onclick = async () => {
+  const pw = $('pw').value;
+  if (demo) { enterAdmin(pw); return; }
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': pw }, body: JSON.stringify({ check: true }) });
+    if (r.ok) return enterAdmin(pw);
+    const j = await r.json().catch(() => ({}));
+    $('pw-err').textContent = j.error === 'no-password'
+      ? 'Falta definir ADMIN_PASSWORD en Vercel.' : (j.error || 'No se pudo verificar la clave');
+  } catch { $('pw-err').textContent = 'Sin conexión'; }
+};
+
+function enterAdmin(pw) {
+  password = pw; sessionStorage.setItem('padel-pw', pw);
+  admin = true; $('login').classList.add('hidden'); render();
+}
+
+async function save() {
+  const btn = $('save-btn');
+  btn.disabled = true; $('save-msg').textContent = 'Guardando…';
+  if (demo) {
+    data.updatedAt = new Date().toISOString();
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
+    dirty = false; render(); return;
+  }
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': password }, body: JSON.stringify({ data }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Error al guardar');
+    data = j.data; dirty = false; render();
+  } catch (e) {
+    $('save-msg').textContent = '⚠️ ' + e.message; btn.disabled = false;
+  }
+}
+
+// ---------- Carga ----------
+async function load() {
+  try {
+    const r = await fetch(API, { cache: 'no-store' });
+    if (r.status === 503 || r.status === 404) throw new Error('no-db');
+    const j = await r.json();
+    demo = false;
+    data = j.data || defaultData();
+  } catch {
+    demo = true;
+    data = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null') || defaultData();
+  }
+  if (!data.matches || !data.matches.length) data.matches = fixture(data.pairs, []);
+  render();
+}
+
+// Los visitantes ven los resultados nuevos solos cada 30 segundos.
+setInterval(() => { if (!admin && !demo) load(); }, 30000);
+
+(async () => {
+  await load();
+  if (password && !demo) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': password }, body: JSON.stringify({ check: true }) }).catch(() => null);
+    if (r && r.ok) { admin = true; render(); } else sessionStorage.removeItem('padel-pw');
+  }
+})();
+</script>
+</body>
+</html>
